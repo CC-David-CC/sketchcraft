@@ -4,6 +4,7 @@
 // capture-demos skill). Progress stays in this browser.
 
 import { useEffect, useMemo, useState } from "react";
+import { hosted } from "./webos-mode";
 import { invoke } from "@tauri-apps/api/core";
 import { type Scene } from "./engine";
 import { store } from "./skins";
@@ -223,10 +224,46 @@ function openGuide() {
 }
 const GUIDE = "https://github.com/jasonsutter87/sketchcraft/blob/main/docs/guide/README.md";
 
+/** The actions available to a model opened in WebOS Files. */
+function WorkspaceGuide({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
+  return (
+    <Sheet onClose={onClose} label="SketchCraft guide" className="learn">
+      <SheetHead title="SketchCraft guide" note="Drawing and saving a model in WebOS" />
+      <div className="learn-grid">
+        <article className="learn-card">
+          <h3>Draw a face</h3>
+          <p>Choose Rectangle (R), then click two opposite corners in the drawing area. For an exact size, type the width and height separated by a comma and press Enter. With Line (L), click each corner and finish at the starting point to close the face.</p>
+        </article>
+        <article className="learn-card">
+          <h3>Give a face depth</h3>
+          <p>Choose Push/Pull, click the face and move outward. Click to set the depth, or type a distance and press Enter. Orbit the view to inspect the sides.</p>
+        </article>
+        <article className="learn-card">
+          <h3>Organize the model</h3>
+          <p>Select related geometry, then choose Make group from its context menu. Double-click a group to edit inside it. Press Escape to leave the group. The Outliner shows groups and their contents.</p>
+        </article>
+        <article className="learn-card">
+          <h3>Save and reopen</h3>
+          <p>Choose File → Save As, select a folder in Files, and enter a model name. Use Save for later changes. Open the .sketchcraft file from the same folder to continue editing.</p>
+        </article>
+        <article className="learn-card">
+          <h3>Export for printing</h3>
+          <p>Choose File → Export → Download STL (mm) to download the model geometry in millimetres. Keep the saved SketchCraft model for further edits.</p>
+        </article>
+      </div>
+      <div className="row gap" style={{ marginTop: 12 }}>
+        <button className="btn small" autoFocus onClick={onBack}>Back to lessons</button>
+        <button className="btn small ghost" onClick={onClose}>Close</button>
+      </div>
+    </Sheet>
+  );
+}
+
 /** The Learn center: lessons to do, demos to watch. */
 export function LearnCenter({ onStart, onClose }: { onStart: (id: string) => void; onClose: () => void }) {
   useKeymap();
   const demos = useDemos();
+  const [guide, setGuide] = useState(false);
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"lessons" | "watch">("lessons");
   const [watching, setWatching] = useState<string | null>(null);
@@ -236,6 +273,7 @@ export function LearnCenter({ onStart, onClose }: { onStart: (id: string) => voi
   const match = (...t: string[]) => !q.trim() || t.join(" ").toLowerCase().includes(q.trim().toLowerCase());
   const lessons = LESSONS.filter((l) => match(l.title, l.about, ...l.steps.map((s) => s.do + " " + withKeys(s.how ?? ""))));
   const watch = Object.entries(demos).filter(([, d]) => match(d.title, d.about, d.topic ?? ""));
+  if (guide) return <WorkspaceGuide onBack={() => setGuide(false)} onClose={onClose} />;
   return (
     <Sheet onClose={onClose} label="Learn" className="learn">
       <SheetHead title="Learn" note="Lessons that watch what you do, and short demos of every feature." />
@@ -304,7 +342,7 @@ export function LearnCenter({ onStart, onClose }: { onStart: (id: string) => voi
       )}
       <div className="row gap" style={{ marginTop: 12 }}>
         <span className="muted small">Press {keyText("help.shortcuts") || "?"} any time for every keyboard shortcut, and {keyText("help.search") || "Shift+S"} to find any command.</span>
-        <button className="btn small ghost" onClick={openGuide} title="The SketchCraft guide, in your browser">
+        <button className="btn small ghost" onClick={hosted ? () => setGuide(true) : openGuide} title="Read the SketchCraft guide">
           Read the guide
         </button>
         <span style={{ flex: 1 }} />
