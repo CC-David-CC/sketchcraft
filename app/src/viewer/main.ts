@@ -1,4 +1,4 @@
-// The page File > Export > Web page writes: the model, drawn and moved around, and nothing that edits it. No React, no
+// The page File > Export > Web page writes (and the hosted shell, shell.ts, which loads a model from a link or a file): the model, drawn and moved around, and nothing that edits it. No React, no
 // engine: `model.js` holds the scenes the engine already worked out (core/src/webexport.rs), read with the app's own decoder.
 // Mouse: drag turns, right-drag or Shift-drag moves, wheel zooms. Touch: one finger turns, two fingers move and pinch.
 // Controls the author chose: standard views, each floor's plan (cut a little above the floor, looked at from the top), X-ray /
@@ -15,7 +15,7 @@ import { aimSun, groundGrid, HEMI_INTENSITY, makeLights, shadowCatcher, studioEn
 import { sectionCap, type CutAnswer } from "../viewport/sectioncap";
 import { isAxisView, VIEW_DIRECTIONS, type StandardView } from "../viewport/standardviews";
 import { buildScene, type Built } from "./build";
-import { bytesOf, PAGE_GLOBAL, readPage, styleOf, SWITCH_CONTROLS, VIEW_CONTROLS, type PageCamera, type PageControl, type PageData, type PageScene, type PageSection, type PageStyle } from "./page";
+import { bytesOf, styleOf, SWITCH_CONTROLS, VIEW_CONTROLS, type PageCamera, type PageControl, type PageData, type PageScene, type PageSection, type PageStyle } from "./page";
 import { blendPose, easeInOut, VIEW_MOVE_MS, viewPose, type Pose } from "./views";
 
 /** the view a model without a saved camera opens on (the app's isometric) */
@@ -40,26 +40,43 @@ const SUN_MARGIN = 5;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function notice(kind: "broken" | "noGl") {
+export function notice(kind: "broken" | "noGl") {
   const n = $("notice");
   n.textContent = n.dataset[kind] ?? "";
   n.hidden = false;
 }
 
-function start() {
-  let page: PageData;
+/** How a page is mounted. `setTitle`: the page's own title becomes the tab's (the exported folder, the author's own page; a model
+ *  from someone else's link never renames the tab). */
+export interface MountOptions {
+  setTitle: boolean;
+  /** what to do when the page cannot be drawn (default: the page's own notice). Nothing has been added to the page by then. */
+  onFail?: (kind: "broken" | "noGl") => void;
+}
+
+/** Show `page`; false when this browser cannot draw it (the page says so). The data was read by `readPage` already. */
+export function mount(page: PageData, { setTitle, onFail = notice }: MountOptions): boolean {
+  const scenes = new Map<number, Scene>();
+  const sceneOf = (picture: number) => {
+    let s = scenes.get(picture);
+    if (!s) scenes.set(picture, (s = decodeScene(bytesOf(page.pictures[picture]), undefined, { pickLists: false })));
+    return s;
+  };
+  // the first scene is decoded before anything is added to the page: one that cannot be read leaves the page as it was
   try {
-    page = readPage((window as unknown as Record<string, unknown>)[PAGE_GLOBAL]);
+    sceneOf(page.start == null ? 0 : page.scenes[page.start].picture);
   } catch {
-    return notice("broken");
+    onFail("broken");
+    return false;
   }
-  if (page.title) document.title = page.title;
+  if (setTitle && page.title) document.title = page.title;
   const stage = $("stage");
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true });
   } catch {
-    return notice("noGl");
+    onFail("noGl");
+    return false;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -90,12 +107,6 @@ function start() {
   world.add(hemi, sun, sun.target, grid, catcher, sky, caps);
   let environment: THREE.Texture | null = null;
 
-  const scenes = new Map<number, Scene>();
-  const sceneOf = (picture: number) => {
-    let s = scenes.get(picture);
-    if (!s) scenes.set(picture, (s = decodeScene(bytesOf(page.pictures[picture]), undefined, { pickLists: false })));
-    return s;
-  };
   let built: Built | null = null;
   let dirty = true;
   const invalidate = () => (dirty = true);
@@ -425,7 +436,11 @@ function start() {
   try {
     show(page.start);
   } catch {
-    return notice("broken");
+    // drawing it failed after all: take the canvas away again, so the page is as it was
+    renderer.domElement.remove();
+    renderer.dispose();
+    onFail("broken");
+    return false;
   }
   setSpin(page.autoRotate);
   const loop = (now: number) => {
@@ -441,6 +456,7 @@ function start() {
     renderer.render(world, camera);
   };
   requestAnimationFrame(loop);
+  return true;
 }
 
 /** Is `section` the plane `p` (the same way round, in the same place)? */
@@ -451,4 +467,3 @@ function planesMatch(section: PageSection, p: { origin: Vec3; normal: Vec3 }): b
   return a.distanceTo(b) < SAME_PLANE && Math.abs(apart.dot(a)) < SAME_PLANE;
 }
 
-start();
