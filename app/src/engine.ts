@@ -1,3 +1,6 @@
+import { preferences as workspacePreferences } from "./webos-mode";
+import { hosted } from "./webos-mode";
+import { accountScene, consumeAgentEdit, executeModel } from "./webos-account";
 // Thin bridge to the Rust engine. The UI never edits geometry itself: every
 // change is an engine command, exactly what scripts and Claude send.
 //
@@ -398,7 +401,7 @@ const wasmExec = (cmd: Record<string, unknown>, as: "ui" | "plugin", plugin: str
   ask<Reply>({ op: "exec", cmd, as, plugin }).then(handOver, (e: Error) => ({ ok: false, error: `SketchCraft's engine stopped: ${e.message}` }) as Reply);
 
 /** Run an engine command as the person using the app. */
-export const exec = (cmd: Record<string, unknown>) => (inTauri ? inOrder(() => invoke<Reply>("exec", { cmd })).then((r) => (onMobileApp ? settleSaves(cmd, r) : r)) : inWasm ? wasmExec(cmd, "ui") : http<Reply>("/exec", cmd)).then(noteRev);
+export const exec = (cmd: Record<string, unknown>) => (hosted ? Promise.resolve(executeModel(cmd,"ui")) : inTauri ? inOrder(() => invoke<Reply>("exec", { cmd })).then((r) => (onMobileApp ? settleSaves(cmd, r) : r)) : inWasm ? wasmExec(cmd, "ui") : http<Reply>("/exec", cmd)).then(noteRev);
 /**
  * Run an engine command that plugin code asked for (JavaScript or SketchUp
  * Ruby). The engine only lets these model: no files, programs, network or
@@ -406,7 +409,7 @@ export const exec = (cmd: Record<string, unknown>) => (inTauri ? inOrder(() => i
  * through here, never through `exec`.
  */
 export const execPlugin = (cmd: Record<string, unknown>, plugin?: string) =>
-  (inTauri ? inOrder(() => invoke<Reply>("exec", { cmd, source: "plugin", plugin: plugin ?? null })) : inWasm ? wasmExec(cmd, "plugin", plugin?.slice(0, 80) ?? null) : http<Reply>(`/exec?as=plugin${plugin ? `&plugin=${encodeURIComponent(plugin.slice(0, 80))}` : ""}`, cmd)).then(noteRev);
+  (hosted ? Promise.resolve(executeModel(cmd,"plugin",plugin)) : inTauri ? inOrder(() => invoke<Reply>("exec", { cmd, source: "plugin", plugin: plugin ?? null })) : inWasm ? wasmExec(cmd, "plugin", plugin?.slice(0, 80) ?? null) : http<Reply>(`/exec?as=plugin${plugin ? `&plugin=${encodeURIComponent(plugin.slice(0, 80))}` : ""}`, cmd)).then(noteRev);
 /** The tab's model as a .sketchcraft file's text, for the browser's own autosave (#521); null on the desktop. */
 export async function browserSnapshot(): Promise<string | null> {
   if (!inWasm) return null;
@@ -436,8 +439,9 @@ let held: Scene | null = null;
  * scene then has a `patch`); the engine sends the whole scene when it can't follow, and so does this when what it sent doesn't fit.
  */
 export async function loadScene(): Promise<Scene> {
+  if(hosted) return accountScene();
   // (localStorage "sketchcraft.noDelta" = "1": always the whole scene, for the benchmark's "before")
-  const since = localStorage.getItem("sketchcraft.noDelta") === "1" ? undefined : held?.srev;
+  const since = workspacePreferences().getItem("sketchcraft.noDelta") === "1" ? undefined : held?.srev;
   let sc: Scene;
   try {
     const t0 = performance.now();
@@ -456,7 +460,7 @@ export async function loadScene(): Promise<Scene> {
 }
 /** whether another program changed the model; in a browser tab nothing else can */
 // (the desktop poll is not in the commands' line: a slow answer to it must never hold a click back, #551)
-export const sync = () => (inTauri ? invoke<boolean>("sync") : inWasm ? Promise.resolve(false) : http<boolean>("/sync"));
+export const sync = () => (inTauri ? invoke<boolean>("sync") : hosted ? Promise.resolve(consumeAgentEdit()) : inWasm ? Promise.resolve(false) : http<boolean>("/sync"));
 
 /** The built-in library. `figure`: a scale figure (people, cyclists, flat cars), listed on its own. */
 export const ASSETS: readonly { key: string; name: string; figure?: boolean }[] = [

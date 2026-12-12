@@ -11,7 +11,7 @@ pub fn system_now() -> std::time::SystemTime {
     std::time::SystemTime::now()
 }
 
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown", not(feature = "webos-clock")))]
 mod web {
     use std::ops::{Add, AddAssign, Sub, SubAssign};
     use std::time::Duration;
@@ -99,5 +99,13 @@ mod web {
     }
 }
 
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown", not(feature = "webos-clock")))]
 pub use web::{system_now, Instant};
+
+// The hosted wasm-bindgen entry uses the browser clock without the worker import module.
+#[cfg(all(target_arch="wasm32", target_os="unknown",feature="webos-clock"))]
+pub use web_time::Instant;
+#[cfg(all(target_arch="wasm32", target_os="unknown",feature="webos-clock"))]
+pub fn system_now() -> std::time::SystemTime {
+    std::time::UNIX_EPOCH + web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).unwrap_or_default()
+}

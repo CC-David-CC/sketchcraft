@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // The welcome screen: what to start from (a new model in a style and units, a starter, an example), Open file, the
 // models opened or saved lately, and Learn. It shows at launch (unless turned off) and from Help › Welcome.
 import { useState } from "react";
@@ -68,7 +69,7 @@ export function inUnits(s: Start, units: Units | ""): Start {
 const START_UNITS_KEY = "sketchcraft.startUnits";
 function savedStartUnits(): Units | "" {
   try {
-    const v = localStorage.getItem(START_UNITS_KEY);
+    const v = workspacePreferences().getItem(START_UNITS_KEY);
     return UNIT_OPTIONS.some((u) => u.id === v) ? (v as Units) : "";
   } catch {
     return "";
@@ -158,8 +159,8 @@ export function Welcome({
   const pickUnits = (u: Units | "") => {
     setStartUnits(u);
     try {
-      if (u) localStorage.setItem(START_UNITS_KEY, u);
-      else localStorage.removeItem(START_UNITS_KEY);
+      if (u) workspacePreferences().setItem(START_UNITS_KEY, u);
+      else workspacePreferences().removeItem(START_UNITS_KEY);
     } catch {}
   };
   return (

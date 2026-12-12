@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // After a SketchUp import: what came across and what did not, with why. The engine's `import_skp` reply carries a
 // `report` (core/src/skp.rs, ImportReport); this turns it into the lines the report dialog shows.
 import type { Reply } from "./engine";
@@ -92,14 +93,14 @@ const KEY = "sketchcraft.importReport";
 
 export function readReportWhen(): ReportWhen {
   try {
-    if (localStorage.getItem(KEY) === "issues") return "issues";
+    if (workspacePreferences().getItem(KEY) === "issues") return "issues";
   } catch {}
   return "always";
 }
 
 export function saveReportWhen(w: ReportWhen) {
   try {
-    localStorage.setItem(KEY, w);
+    workspacePreferences().setItem(KEY, w);
   } catch {}
 }
 

@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "../webos-mode";
 // The middle of the Layout workspace: the page you're on, drawn on paper, with the sheet editor's tool bar (#9) and
 // its options (grid, snapping, how a dimension measures), or (with no pages yet) what Layout is for and a button to
 // start. It covers the 3D view, which stays loaded underneath (camera, selection and all), so switching back is
@@ -17,7 +18,7 @@ const OPTS_KEY = "sketchcraft.paper.opts";
 function loadOpts(): EditorOpts {
   const d: EditorOpts = { grid: GRID_DEFAULT, gridOn: true, snapOn: true, dimChoice: "auto" };
   try {
-    const v = JSON.parse(localStorage.getItem(OPTS_KEY) ?? "null");
+    const v = JSON.parse(workspacePreferences().getItem(OPTS_KEY) ?? "null");
     if (v && typeof v === "object") return { ...d, ...v, grid: Number(v.grid) > 0 && Number(v.grid) <= 100 ? Number(v.grid) : d.grid };
   } catch {}
   return d;
@@ -114,7 +115,7 @@ export function LayoutStage({ L }: { L: LayoutState }) {
   const setOpts = (o: EditorOpts) => {
     setOptsRaw(o);
     try {
-      localStorage.setItem(OPTS_KEY, JSON.stringify(o));
+      workspacePreferences().setItem(OPTS_KEY, JSON.stringify(o));
     } catch {}
   };
   if (!p)

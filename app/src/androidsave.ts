@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Android: Save, Save As and the exports write where the person chose (#418).
 //
 // Android's file picker answers a Save with a content:// URI, never a path, and the engine can only write paths. So a save
@@ -35,7 +36,7 @@ export async function pickSaveAndroid(defaultName: string, ext: string, label: s
 const say = (id: string) => {
   let preference: string | null = null;
   try {
-    preference = localStorage.getItem("sketchcraft.language");
+    preference = workspacePreferences().getItem("sketchcraft.language");
   } catch {
     /* storage unavailable: the phone's own language */
   }

@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // The Tags panel's order (#558) and the preset colours for a tag. Pure, so the order can be tested without a panel.
 
 export type TagSort = "created" | "name" | "color" | "visible";
@@ -66,7 +67,7 @@ const SORT_KEY = "sketchcraft.tagSort";
 /** The order the person chose last time (the default when none, or something this build doesn't know). */
 export function loadTagSort(): TagSort {
   try {
-    const v = localStorage.getItem(SORT_KEY);
+    const v = workspacePreferences().getItem(SORT_KEY);
     return TAG_SORTS.find((s) => s === v) ?? DEFAULT_TAG_SORT;
   } catch {
     return DEFAULT_TAG_SORT;
@@ -75,7 +76,7 @@ export function loadTagSort(): TagSort {
 
 export function saveTagSort(sort: TagSort): void {
   try {
-    localStorage.setItem(SORT_KEY, sort);
+    workspacePreferences().setItem(SORT_KEY, sort);
   } catch {
     // private mode: the order lasts until the page closes
   }
@@ -87,7 +88,7 @@ const STYLES_OPEN = "open";
 /** Whether each tag shows its line weight, dashes and cut fill under its row (folded away until asked for). */
 export function loadTagStyles(): boolean {
   try {
-    return localStorage.getItem(STYLES_KEY) === STYLES_OPEN;
+    return workspacePreferences().getItem(STYLES_KEY) === STYLES_OPEN;
   } catch {
     return false;
   }
@@ -95,8 +96,8 @@ export function loadTagStyles(): boolean {
 
 export function saveTagStyles(open: boolean): void {
   try {
-    if (open) localStorage.setItem(STYLES_KEY, STYLES_OPEN);
-    else localStorage.removeItem(STYLES_KEY);
+    if (open) workspacePreferences().setItem(STYLES_KEY, STYLES_OPEN);
+    else workspacePreferences().removeItem(STYLES_KEY);
   } catch {
     // private mode: it lasts until the page closes
   }

@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Interface size on phones (#619 follow-up): the Android app's menus and panels are sized for a finger, which on a
 // phone leaves little room to model in. A smaller size lays the page out wider and shows it scaled down, the way
 // a browser zooms out, so every control keeps working where it is drawn. Kept per person; computers don't offer it
@@ -18,7 +19,7 @@ export function cleanUiSize(v: unknown): UiSize {
 
 export function loadUiSize(): UiSize {
   try {
-    return cleanUiSize(localStorage.getItem(KEY));
+    return cleanUiSize(workspacePreferences().getItem(KEY));
   } catch {
     return 1;
   }
@@ -37,7 +38,7 @@ export function applyUiSize(size: UiSize) {
 
 export function saveUiSize(size: UiSize) {
   try {
-    localStorage.setItem(KEY, String(size));
+    workspacePreferences().setItem(KEY, String(size));
   } catch {
     // private mode: it still applies for now
   }

@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Autosave (#521). In the browser (/try) the model lives only in the tab, so a reload or a closed tab lost it: every
 // few minutes, when the model changed, a copy goes to the browser's own storage (IndexedDB), and the next visit offers
 // it back. On the desktop the model is already kept as you work (and backed up every five minutes), but your own file
@@ -9,15 +10,15 @@ const KEY = "sketchcraft.autosaveMinutes";
 /** minutes between autosaves; 0 is off. The browser saves every 2 by default (nothing else keeps the model there). */
 export function loadAutosaveMinutes(inBrowser: boolean): number {
   try {
-    const v = Number(localStorage.getItem(KEY));
-    if (localStorage.getItem(KEY) != null && (AUTOSAVE_MINUTES as readonly number[]).includes(v)) return v;
+    const v = Number(workspacePreferences().getItem(KEY));
+    if (workspacePreferences().getItem(KEY) != null && (AUTOSAVE_MINUTES as readonly number[]).includes(v)) return v;
   } catch {}
   return inBrowser ? 2 : 0;
 }
 
 export function saveAutosaveMinutes(m: number) {
   try {
-    localStorage.setItem(KEY, String(m));
+    workspacePreferences().setItem(KEY, String(m));
   } catch {}
 }
 

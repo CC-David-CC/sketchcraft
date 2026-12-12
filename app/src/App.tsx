@@ -1,3 +1,5 @@
+import { accountPath } from "./webos-account";
+import { hosted, preferences } from "./webos-mode";
 import { LocaleProvider, useLocale } from "./locale";
 import { PlaySession, type PlayHud } from "./play/session";
 import { PlayOverlay, PLAY_PLUGIN } from "./play/overlay";
@@ -230,6 +232,10 @@ export default function App() {
 }
 
 function ModelingApp() {
+  const [compactPanel, setCompactPanel] = useState<"left" | "right" | "workspace" | null>(null);
+  function togglePanel(panel: "left" | "right" | "workspace") {
+    setCompactPanel(open => open === panel ? null : panel);
+  }
   const [scene, setScene] = useState<Scene | null>(null);
   const sceneRef = useRef<Scene | null>(null);
   sceneRef.current = scene;
@@ -251,7 +257,7 @@ function ModelingApp() {
   const [styles, setStyles] = useState<Styles>(() => {
     let help = true;
     try {
-      help = localStorage.getItem("sketchcraft.help") !== "off";
+      help = preferences().getItem("sketchcraft.help") !== "off";
     } catch {
       /* private window: help stays on */
     }
@@ -265,7 +271,7 @@ function ModelingApp() {
   // help on or off is remembered
   useEffect(() => {
     try {
-      localStorage.setItem("sketchcraft.help", styles.help === false ? "off" : "on");
+      preferences().setItem("sketchcraft.help", styles.help === false ? "off" : "on");
     } catch {
       /* not saved: fine */
     }
@@ -371,7 +377,7 @@ function ModelingApp() {
   const setBuild = (b: BuildSettings) => {
     setBuildState(b);
     try {
-      localStorage.setItem("sketchcraft.build", JSON.stringify(b));
+      preferences().setItem("sketchcraft.build", JSON.stringify(b));
     } catch {
       /* settings just won't persist */
     }
@@ -390,7 +396,7 @@ function ModelingApp() {
   const [mousePrefs, setMousePrefsRaw] = useState<MousePrefs>(() =>
     loadPrefs((k) => {
       try {
-        return localStorage.getItem(k);
+        return preferences().getItem(k);
       } catch {
         return null;
       }
@@ -399,7 +405,7 @@ function ModelingApp() {
   const setMousePrefs = (p: MousePrefs) => {
     setMousePrefsRaw(p);
     try {
-      savePrefs(p, (k, v) => localStorage.setItem(k, v));
+      savePrefs(p, (k, v) => preferences().setItem(k, v));
     } catch {}
   };
   const wheelMode = mousePrefs.device;
@@ -410,10 +416,10 @@ function ModelingApp() {
   const setFigure = (f: FigureChoice) => {
     setFigureRaw(f);
     try {
-      localStorage.setItem("sketchcraft.figure", f);
+      preferences().setItem("sketchcraft.figure", f);
     } catch {}
   };
-  const [currentFile, setCurrentFileState] = useState<string | null>(rememberedFile());
+  const [currentFile, setCurrentFileState] = useState<string | null>(hosted ? accountPath() : rememberedFile());
   const setCurrentFile = (p: string | null) => {
     setCurrentFileState(p);
     rememberFile(p);
@@ -507,6 +513,18 @@ function ModelingApp() {
     // an error stays long enough to read (and goes when clicked); a plain note goes quickly
     window.setTimeout(() => setToast((t) => (t?.text === text ? null : t)), undo ? 9000 : bad ? Math.min(30000, Math.max(8000, text.length * 80)) : 3600);
   }, []);
+
+  useEffect(() => {
+    if (!hosted) return;
+    const updatePath = () => setCurrentFileState(accountPath());
+    const notice = (event: Event) => say((event as CustomEvent<string>).detail);
+    window.addEventListener("webos-model-path", updatePath);
+    window.addEventListener("webos-model-notice", notice);
+    return () => {
+      window.removeEventListener("webos-model-path", updatePath);
+      window.removeEventListener("webos-model-notice", notice);
+    };
+  }, [say]);
 
   const refresh = useCallback(async () => (setScene(await loadScene()), liveLinkRef.current?.notify()), []);
 
@@ -1262,7 +1280,7 @@ function ModelingApp() {
       { id: "file.saveas", label: tr("menu.saveAs"), hint: tr("menu.file"), run: () => file.save(true) },
       { label: tr("menu.restore"), hint: hn("menu.file", "palette.d.backup"), run: () => setShowRestore(true) },
       { id: "file.import", label: tr("palette.import"), hint: hn("menu.file", "palette.d.import"), run: file.import },
-      ...(["glb", "fbx", "obj", "stl", "3mf", "dae", "dxf", "dwg", "pdf", "ifc"] as const).map((k) => ({ label: tr("palette.exportFmt").replace("{fmt}", () => String(k.toUpperCase())), hint: tr("menu.file"), run: () => file.export(k) })),
+      ...(["glb", "fbx", "obj", "stl", "3mf", "dae", "dxf", "dwg", "pdf", "ifc"] as const).filter(kind=>!hosted || kind==="stl").map((k) => ({ label: tr("palette.exportFmt").replace("{fmt}", () => String(k.toUpperCase())), hint: tr("menu.file"), run: () => file.export(k) })),
       { id: "file.render", label: tr("menu.render"), hint: tr("palette.d.render"), run: () => setShowRender("photo") },
       { id: "file.timeline", label: tr("menu.timeline"), hint: tr("palette.d.timeline"), run: () => setShowTimeline(true) },
       { label: tr("menu.sheets"), hint: tr("menu.file"), run: () => setShowSheets(true) },
@@ -2096,7 +2114,7 @@ function ModelingApp() {
   );
 
   return (
-    <div className={`app ${inLayout ? "ws-layout" : ""} ${showSide ? "" : "no-left"} ${(ws.showRight || trayLeft) && !merged ? "" : "no-right"} ${trayLeft ? "tray-on" : ""} ${ws.dock === "left" ? "dock-left" : ws.dock === "classic" ? "dock-classic" : ""} ${merged ? "panels-right" : ""} ${layout === "web" ? "web-layout" : ""} ${layout === "desktop" ? "desktop-layout" : ""}`} style={panelW.style}>
+    <div data-compact-panel={compactPanel ?? undefined} className={`app ${inLayout ? "ws-layout" : ""} ${showSide ? "" : "no-left"} ${(ws.showRight || trayLeft) && !merged ? "" : "no-right"} ${trayLeft ? "tray-on" : ""} ${ws.dock === "left" ? "dock-left" : ws.dock === "classic" ? "dock-classic" : ""} ${merged ? "panels-right" : ""} ${layout === "web" ? "web-layout" : ""} ${layout === "desktop" ? "desktop-layout" : ""}`} style={panelW.style}>
       {layout === "desktop" ? (
         <header className={`su-top${nativeMenus ? " native" : ""}`}>
           <div className="su-title" data-tauri-drag-region>
@@ -2133,6 +2151,11 @@ function ModelingApp() {
               </button>
             )}
           </div>
+          {hosted && (<div className="compact-panels" aria-label="SketchCraft panels">
+          {ws.showLeft && <button aria-expanded={compactPanel === "left"} onClick={() => togglePanel("left")}>Browser</button>}
+          {ws.showRight && <button aria-expanded={compactPanel === "right"} onClick={() => togglePanel("right")}>Inspector</button>}
+          <button aria-expanded={compactPanel === "workspace"} onClick={() => togglePanel("workspace")}>Workspace</button>
+        </div>)}
           <div className="ws-switch" role="tablist" aria-label={tr("app.workspace")}>
             {shownWorkspaces.map((w) => (
               <button key={w.id} role="tab" aria-selected={wsId === w.id} className={wsId === w.id ? "on" : ""} title={tr(`app.ws.${w.id}.blurb`)} onClick={() => switchWs(w.id)}>

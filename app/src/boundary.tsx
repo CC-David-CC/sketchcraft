@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // If something in the interface throws while drawing (most likely: odd data
 // from a plugin), show a small notice and keep the rest of the app alive,
 // instead of an empty window.
@@ -8,7 +9,7 @@ import { resolveLanguage, translate } from "./locale";
 export function staticT(id: string): string {
   let saved: string | null = null;
   try {
-    saved = localStorage.getItem("sketchcraft.language");
+    saved = workspacePreferences().getItem("sketchcraft.language");
   } catch {}
   return translate(resolveLanguage(saved, navigator.language), id);
 }

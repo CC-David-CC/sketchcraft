@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Plugin updates (#590): once a day (and from Manage plugins › Check for updates) the engine looks at the plugin library
 // (plugin_library: only trysketchcraft.com, size and SHA-256 checked on install) and the plugins that came from it and
 // have a newer version are offered an update, or updated by themselves when the person turned that on and the update
@@ -14,14 +15,14 @@ export const FIRST_CHECK_MS = 12_000;
 
 const read = (key: string): string | null => {
   try {
-    return localStorage.getItem(key);
+    return workspacePreferences().getItem(key);
   } catch {
     return null;
   }
 };
 const write = (key: string, value: string) => {
   try {
-    localStorage.setItem(key, value);
+    workspacePreferences().setItem(key, value);
   } catch {
     /* private mode and the like: the setting just doesn't stick */
   }

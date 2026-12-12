@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Plugins: small scripts that add commands to SketchCraft (see docs/PLUGINS.md).
 // Each run gets a fresh Web Worker: no page, no network, no files. Its only
 // way out is ctx.run(), and the engine only lets those commands model: draw,
@@ -30,7 +31,7 @@ export type PluginsTab = "browse" | "installed";
 /** where the last map region was picked (so the next one starts there) */
 const lastRegion = (): Region | null => {
   try {
-    const r = JSON.parse(localStorage.getItem("sketchcraft.region") ?? "null");
+    const r = JSON.parse(workspacePreferences().getItem("sketchcraft.region") ?? "null");
     return r && [r.lat, r.lon, r.size].every((v) => typeof v === "number" && Number.isFinite(v)) && Math.abs(r.lat) <= 85 && Math.abs(r.lon) <= 180 ? r : null;
   } catch {
     return null;
@@ -38,7 +39,7 @@ const lastRegion = (): Region | null => {
 };
 const saveRegion = (r: Region) => {
   try {
-    localStorage.setItem("sketchcraft.region", JSON.stringify(r));
+    workspacePreferences().setItem("sketchcraft.region", JSON.stringify(r));
   } catch {
     /* private mode: the next one starts at the default */
   }

@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // SketchCraft AI: a tab in the side panel. A chat with the local model. Each answer shows the commands it ran, what the
 // engine said, anything refused, and an Undo. The rules live in ai.ts and app/src-tauri/src/ai.rs: the model's text is
 // untrusted data; it runs as an untrusted agent (allowlist), one undo step per answer. Files are added by the PERSON
@@ -18,7 +19,7 @@ type Turn =
 const URL_KEY = "sketchcraft.ai.url";
 const readUrl = () => {
   try {
-    return localStorage.getItem(URL_KEY) ?? "";
+    return workspacePreferences().getItem(URL_KEY) ?? "";
   } catch {
     return "";
   }
@@ -186,7 +187,7 @@ export function AiPanel({ scene, run, refresh, say, importFile }: { scene: Scene
         <input ref={pick} type="file" hidden multiple accept="image/*,.dxf,.obj,.skp,.fbx,.dwg" onChange={(e) => { for (const f of Array.from(e.target.files ?? []).slice(0, 5)) void addFile(f); e.target.value = ""; }} />
       </div>
       <label className="aibox-url">
-        {t("aibox.address")} <input value={url} aria-label={t("aibox.addressLabel")} placeholder={t("aibox.addressPlaceholder")} onChange={(e) => { setUrl(e.target.value); try { localStorage.setItem(URL_KEY, e.target.value); } catch { /* ignore */ } }} />
+        {t("aibox.address")} <input value={url} aria-label={t("aibox.addressLabel")} placeholder={t("aibox.addressPlaceholder")} onChange={(e) => { setUrl(e.target.value); try { workspacePreferences().setItem(URL_KEY, e.target.value); } catch { /* ignore */ } }} />
       </label>
     </div>
   );

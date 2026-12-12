@@ -4,6 +4,8 @@ import { translate, useLocale } from "./locale";
 import { TEXTURING_SET } from "./texturing-set";
 import { fixtureOf, wallSnap } from "./fixtures";
 import { innermostPart, laidOutParts } from "./laidoutbar";
+import { hosted, preferences } from "./webos-mode";
+import { watchViewportEdit } from "./webos-account";
 // The 3D view. Draws the engine's scene with three.js and turns mouse and
 // keyboard input into engine commands. Z is up, units are meters.
 import { useEffect, useRef, useState } from "react";
@@ -330,7 +332,7 @@ export default function Viewport(props: Props) {
     const pivotUnder = (cx: number, cy: number): THREE.Vector3 | null => {
       let on = true;
       try {
-        on = orbitPivotEnabled((k) => localStorage.getItem(k));
+        on = orbitPivotEnabled((k) => preferences().getItem(k));
       } catch {
         /* private window: on */
       }
@@ -360,7 +362,7 @@ export default function Viewport(props: Props) {
       const kind = wheelKind(e, prefs.device, performance.now(), wheelMem);
       if (wheelMem.sure !== sureBefore && wheelMem.sure) {
         try {
-          localStorage.setItem(WHEEL_SEEN_KEY, wheelMem.sure);
+          preferences().setItem(WHEEL_SEEN_KEY, wheelMem.sure);
         } catch {}
       }
       const g = wheelGesture(e, kind, prefs);
@@ -368,11 +370,11 @@ export default function Viewport(props: Props) {
       if (g.type === "orbit" && live.current.onMouseHint) {
         let seen = true;
         try {
-          seen = localStorage.getItem(HINT_KEY) != null;
+          seen = preferences().getItem(HINT_KEY) != null;
         } catch {}
         if (shouldShowHint({ prefs, kind, gesture: g, seen, touchOnly: touchOnly() })) {
           try {
-            localStorage.setItem(HINT_KEY, "1");
+            preferences().setItem(HINT_KEY, "1");
           } catch {}
           live.current.onMouseHint();
         }
@@ -540,9 +542,11 @@ export default function Viewport(props: Props) {
     ro.observe(el);
     resize();
 
+    const edit = hosted ? watchViewportEdit(() => st.current.op !== null) : null;
     let raf = 0;
     let paneNamesNow: string[] = [];
     const loop = () => {
+      edit?.changed();
       // put away under the Layout workspace: nothing moves, nothing is drawn, until it shows again
       // (dev builds: a timing test stops the drawing, so software drawing of a big model doesn't hide what the page's own code costs)
       if (live.current.paused || (import.meta.env.DEV && (window as unknown as Record<string, unknown>).__pauseRender)) {
@@ -700,6 +704,7 @@ export default function Viewport(props: Props) {
     };
     loop();
     return () => {
+      edit?.dispose();
       cancelAnimationFrame(raf);
       ro.disconnect();
       controls.removeEventListener("change", syncControlsNear);
@@ -2601,11 +2606,14 @@ export default function Viewport(props: Props) {
 
   function fitTo(b: THREE.Box3) {
     const T = t.current;
-    if (!T) return;
+    if (!T || T.persp.aspect <= 0) return;
     const c = b.getCenter(new THREE.Vector3());
     const rad = fitRadius(b.getSize(new THREE.Vector3()));
-    const dist = fitDistance(rad, T.persp.fov);
+    const defaultDistance = fitDistance(rad, T.persp.fov);
     const dir = T.camera.position.clone().sub(T.controls.target).normalize();
+    const halfVertical = THREE.MathUtils.degToRad(T.persp.fov / 2);
+    const halfHorizontal = Math.atan(Math.tan(halfVertical) * T.persp.aspect);
+    const dist = hosted ? Math.max(defaultDistance, (rad / Math.sin(Math.min(halfVertical, halfHorizontal))) * 1.05) : defaultDistance;
     T.controls.target.copy(c);
     T.persp.position.copy(c.clone().addScaledVector(dir, dist));
     syncPerspectiveNear(dist);
@@ -4064,12 +4072,16 @@ export default function Viewport(props: Props) {
       T.preview.add(polyline([...op.pts, q], ACCENT));
       return;
     };
-    const moveRect = ({ e, L, E, op, lock }: MoveArgs<"rect">) => {
+    const rectangleCorner = ({ e, E, op }: Omit<MoveArgs<"rect">, "L" | "lock">) => {
       // no axis lock from the first corner: that would squash the rectangle flat
       const sn = infer(E, e, { plane: { origin: op.p0, normal: op.n } });
       const d = sn.p.clone().sub(op.p0);
       op.a = d.dot(op.u);
       op.b = d.dot(op.v);
+      return sn;
+    };
+    const moveRect = ({ e, L, E, op }: MoveArgs<"rect">) => {
+      const sn = rectangleCorner({ e, E, op });
       const pts = rectCorners(op);
       T.preview.add(polyline(pts, ACCENT, true));
       const fill = new THREE.BufferGeometry().setFromPoints([pts[0], pts[1], pts[2], pts[0], pts[2], pts[3]]);
@@ -4573,7 +4585,11 @@ export default function Viewport(props: Props) {
       return;
     };
     const downRect = async ({ e, E, op }: DownArgs) => {
-      if (op?.t === "rect") return void (await commitRect());
+      if (op?.t === "rect") {
+        // A second tap can arrive without any pointermove between the two corners.
+        rectangleCorner({ e, E, op });
+        return void (await commitRect());
+      }
       const sn = infer(E, e, {});
       const n = sn.face ? V(sn.face.normal) : UP.clone();
       const [u, v] = basis(n);

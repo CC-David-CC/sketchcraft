@@ -3772,6 +3772,7 @@ dependencies = [
  "skrifa",
  "subsetter",
  "tiny_http",
+ "web-time",
  "zip",
 ]
 
@@ -3781,6 +3782,7 @@ version = "0.3.18"
 dependencies = [
  "serde_json",
  "sketchcraft-core",
+ "wasm-bindgen",
 ]
 
 [[package]]

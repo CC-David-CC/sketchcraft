@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Where Blender is, when SketchCraft can't find it by itself (#397): the path the person picked is remembered on this
 // computer and handed to blender_info / render_blender as `blender`.
 
@@ -5,7 +6,7 @@ const KEY = "sketchcraft.blenderPath";
 
 export function savedBlenderPath(): string | null {
   try {
-    return localStorage.getItem(KEY)?.trim() || null;
+    return workspacePreferences().getItem(KEY)?.trim() || null;
   } catch {
     return null;
   }
@@ -13,8 +14,8 @@ export function savedBlenderPath(): string | null {
 
 export function saveBlenderPath(path: string | null) {
   try {
-    if (path?.trim()) localStorage.setItem(KEY, path.trim());
-    else localStorage.removeItem(KEY);
+    if (path?.trim()) workspacePreferences().setItem(KEY, path.trim());
+    else workspacePreferences().removeItem(KEY);
   } catch {}
 }
 

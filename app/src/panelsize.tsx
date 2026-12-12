@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Side panels you can make wider or narrower (#338): drag the panel's inner edge (or focus it and use the arrow
 // keys); a double-click puts it back. The widths are kept between sessions and reach the layout as two CSS
 // variables on the app (--left-w, --right-w); a layout without a value keeps its own width.
@@ -11,7 +12,7 @@ const MAX_SHARE = 0.5;
 
 const read = (s: PanelSide): number | null => {
   try {
-    const v = Number(localStorage.getItem(KEY(s)));
+    const v = Number(workspacePreferences().getItem(KEY(s)));
     return Number.isFinite(v) && v >= MIN_PANEL ? v : null;
   } catch {
     return null;
@@ -26,8 +27,8 @@ export function usePanelWidths() {
   const set = useCallback((s: PanelSide, v: number | null) => {
     setW((o) => ({ ...o, [s]: v }));
     try {
-      if (v == null) localStorage.removeItem(KEY(s));
-      else localStorage.setItem(KEY(s), String(v));
+      if (v == null) workspacePreferences().removeItem(KEY(s));
+      else workspacePreferences().setItem(KEY(s), String(v));
     } catch {
       /* private window: the width lasts this session */
     }

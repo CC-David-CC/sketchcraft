@@ -13,3 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 sketchcraft-core = { path = "../core" }
 serde_json = "1"
+wasm-bindgen = {version="=0.2.130",optional=true}
+
+[features]
+webos = ["dep:wasm-bindgen", "sketchcraft-core/webos-clock"]

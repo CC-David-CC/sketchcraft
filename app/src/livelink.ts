@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // Live link (#299): keeps an exported copy of the model up to date for a renderer that reloads files (D5 Render's
 // model update, Twinmotion, Lumion, Blender). The renderer's own live protocol is not open, so this does the part we
 // can: after changes settle, export the whole model again to the same file. The engine writes the file whole (a
@@ -156,7 +157,7 @@ const KEY = "sketchcraft.liveLink";
 
 export function rememberedLink(model: string | null): LinkConfig | null {
   try {
-    const all = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Partial<LinkConfig>>;
+    const all = JSON.parse(workspacePreferences().getItem(KEY) ?? "{}") as Record<string, Partial<LinkConfig>>;
     const c = all[model ?? ""];
     return c && (c.format === "fbx" || c.format === "glb") && typeof c.path === "string" && c.path ? { format: c.format, path: c.path } : null;
   } catch {
@@ -166,9 +167,9 @@ export function rememberedLink(model: string | null): LinkConfig | null {
 
 export function rememberLink(model: string | null, cfg: LinkConfig) {
   try {
-    const all = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, LinkConfig>;
+    const all = JSON.parse(workspacePreferences().getItem(KEY) ?? "{}") as Record<string, LinkConfig>;
     all[model ?? ""] = cfg;
-    localStorage.setItem(KEY, JSON.stringify(all));
+    workspacePreferences().setItem(KEY, JSON.stringify(all));
   } catch {
     /* storage unavailable: the choice is just not remembered */
   }

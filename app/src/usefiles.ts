@@ -1,3 +1,5 @@
+import { downloadModelStl, fileAction } from "./webos-account";
+import { hosted, preferences } from "./webos-mode";
 // File actions: New, Open, Save, the imports and the exports. Each runs engine commands and
 // says what happened.
 import { isHeavyImport } from "./simplify";
@@ -27,7 +29,7 @@ export type FigureChoice = "person" | "beaver" | "none";
 
 export function readFigure(): FigureChoice {
   try {
-    const v = localStorage.getItem("sketchcraft.figure");
+    const v = preferences().getItem("sketchcraft.figure");
     if (v === "person" || v === "beaver" || v === "none") return v;
   } catch {}
   return "person";
@@ -243,6 +245,7 @@ export function useFileActions({ run, say, refresh, api, scene, figure, currentF
 
   const file = {
     new: async () => {
+      if (hosted) return fileAction("new");
       stopWatching();
       await run({ cmd: "new", figure: figureToday(figure) });
       setCurrentFile(null);
@@ -250,6 +253,7 @@ export function useFileActions({ run, say, refresh, api, scene, figure, currentF
       say("New model. ⌘Z brings the last one back.");
     },
     open: async () => {
+      if (hosted) return fileAction("open");
       if (onMobileApp) {
         const f = await pickFileHere();
         if (!f) return;
@@ -297,6 +301,7 @@ export function useFileActions({ run, say, refresh, api, scene, figure, currentF
       setSel(EMPTY);
     },
     save: async (as = false) => {
+      if (hosted) return fileAction(as ? "saveAs" : "save");
       // a remembered path is checked again here: it only ever names a .sketchcraft file
       let path = isModelPath(currentFile) ? currentFile : null;
       if (!path || as) {
@@ -332,6 +337,17 @@ export function useFileActions({ run, say, refresh, api, scene, figure, currentF
     },
     export: async (kind: "obj" | "glb" | "fbx" | "stl" | "3mf" | "dae" | "dxf" | "dwg" | "pdf" | "ifc") => {
       const base = modelBase(currentFile);
+      if (hosted) {
+        if (kind !== "stl") return say("This format requires standalone SketchCraft.", true);
+        const filename = `${base}.stl`;
+        try {
+          downloadModelStl(filename);
+          say(`Downloading ${filename}…`);
+        } catch (error) {
+          say(error instanceof Error ? error.message : String(error), true);
+        }
+        return;
+      }
       const path = await pickSave(`${base}.${kind}`, kind, kind.toUpperCase());
       if (!path) return;
       const cmd =

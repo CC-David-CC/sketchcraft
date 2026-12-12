@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // How a selection looks in the model (#513): the colour of the tint on selected faces and of selected edges, the
 // edges' width on screen, and how strong the face tint is. Kept per person (not in the model), like the language.
 
@@ -28,7 +29,7 @@ export function cleanSelectionStyle(v: unknown): SelectionStyle {
 
 export function loadSelectionStyle(): SelectionStyle {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = workspacePreferences().getItem(KEY);
     return cleanSelectionStyle(raw ? JSON.parse(raw) : null);
   } catch {
     return { ...DEFAULT_SELECTION };
@@ -38,7 +39,7 @@ export function loadSelectionStyle(): SelectionStyle {
 export function saveSelectionStyle(s: Partial<SelectionStyle>) {
   const next = cleanSelectionStyle({ ...loadSelectionStyle(), ...s });
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    workspacePreferences().setItem(KEY, JSON.stringify(next));
   } catch {}
   window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
 }

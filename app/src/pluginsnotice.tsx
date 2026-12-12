@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // A one-time note for people upgrading from 0.3.14: Trace a GIF, Shelf unit and Stud wall stopped being built in and
 // are free downloads now. Shown once to someone who has used SketchCraft before, then remembered as dismissed (in
 // the app's settings storage). A brand-new install never sees it: it never had them.
@@ -11,7 +12,7 @@ export const NOTICE_KEY = "sketchcraft.pluginsMovedNotice";
 /** Any setting this app saved before this run: the sign that it has been used on this computer. */
 const HAD_SETTINGS = (() => {
   try {
-    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith("sketchcraft.")) return true;
+    for (let i = 0; i < workspacePreferences().length; i++) if (workspacePreferences().key(i)?.startsWith("sketchcraft.")) return true;
   } catch {
     /* no storage: nothing to remember either */
   }

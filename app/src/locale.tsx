@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { LANGUAGE_TABLE, isLanguage, systemLanguage, type Language } from "./languages";
 
@@ -27,7 +28,7 @@ export function linkLanguage(search: string): Language | null {
 
 function readPreference(): Preference {
   try {
-    const saved = localStorage.getItem(storageKey);
+    const saved = workspacePreferences().getItem(storageKey);
     if (isLanguage(saved)) return saved;
   } catch {}
   return "system";
@@ -53,7 +54,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const setPreference = (value: string) => {
     if (value !== "system" && !isLanguage(value)) return;
     choose(value);
-    try { localStorage.setItem(storageKey, value); } catch {}
+    try { workspacePreferences().setItem(storageKey, value); } catch {}
   };
   return <Context.Provider value={{ language, preference, setPreference, t: (id) => translate(language, id) }}>{children}</Context.Provider>;
 }

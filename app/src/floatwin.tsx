@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 // A window that floats over the app and is not modal: drag it by its title, drag its corner to resize it. Where it was left
 // is kept. Used by the Dope Sheet and the Graph Editor (#412).
 
@@ -17,7 +18,7 @@ const clamp = (b: Box): Box => {
 
 function load(id: string, fallback: Box): Box {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY(id)) ?? "null") as Box | null;
+    const v = JSON.parse(workspacePreferences().getItem(KEY(id)) ?? "null") as Box | null;
     if (v && [v.x, v.y, v.w, v.h].every(Number.isFinite)) return clamp(v);
   } catch {
     /* no saved place */
@@ -32,7 +33,7 @@ export function FloatingWindow({ id, title, onClose, initial, children, testid }
   boxRef.current = box;
   const save = (b: Box) => {
     try {
-      localStorage.setItem(KEY(id), JSON.stringify(b));
+      workspacePreferences().setItem(KEY(id), JSON.stringify(b));
     } catch {
       /* private window */
     }

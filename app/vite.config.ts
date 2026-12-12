@@ -39,8 +39,8 @@ const exportViewer = {
   buildStart: () => build({ configFile: "vite.viewer.config.ts", logLevel: "warn" }).then(() => undefined),
 };
 
-export default defineConfig({
-  plugins: [exportViewer, react(), bridgeToken(PORT), devCsp(PORT, BRIDGE_PORT), ...(web ? [webCsp] : []), ...tombstones],
+export default defineConfig(({ mode }) => ({
+  plugins: [...(mode === "webos" ? [] : [exportViewer]), react(), bridgeToken(PORT), devCsp(PORT, BRIDGE_PORT), ...(web ? [webCsp] : []), ...tombstones],
   // the engine's worker imports modules (wasmengine.ts, wasi.ts)
   worker: { format: "es" },
   // the app's version, shown in the File menu (kept equal to tauri.conf.json's)
@@ -49,8 +49,8 @@ export default defineConfig({
   // The desktop app runs in the system's web view: on macOS 12 that can be WebKit from Safari 15, so the script is
   // lowered for it (newer syntax there is a parse error and a white window). tests/oldwebkit.test.ts keeps out
   // what can't be lowered, such as regex lookbehind.
-  build: { target: ["safari15", "chrome100", "firefox100"] },
+  build: { ...(mode === "webos" ? {modulePreload:false} : {}), target: ["safari15", "chrome100", "firefox100"] },
   clearScreen: false,
   // templates import ../examples from the repo root
   server: { port: PORT, strictPort: true, host: "127.0.0.1", fs: { allow: [".."] } },
-});
+}));

@@ -635,3 +635,36 @@ pub fn write_stl(m: &Model, path: &str, scale: f64) -> Result<usize> {
     crate::safety::write_output_atomic(path, out)?;
     Ok(total)
 }
+
+/// Encode binary STL. The model is stored in metres and the scale is typically
+/// 1000 for millimetres. The byte limit lets browser callers bound the export.
+pub fn binary_stl(m: &Model, scale: f64, limit: usize) -> Result<Vec<u8>> {
+    const HEADER_BYTES: usize = 84;
+    const TRIANGLE_BYTES: usize = 50;
+    anyhow::ensure!(limit >= HEADER_BYTES, "The STL exceeds the export size limit.");
+    let mut out = vec![0u8; HEADER_BYTES];
+    let header = b"SketchCraft binary STL";
+    out[..header.len()].copy_from_slice(header);
+    let mut count = 0u32;
+    for face in m.world_faces() {
+        let normal = face.normal;
+        for triangle in geom::triangulate(&face.outer, &face.holes, normal) {
+            anyhow::ensure!(
+                limit - out.len() >= TRIANGLE_BYTES && count < u32::MAX,
+                "The STL exceeds the export size limit."
+            );
+            for component in [normal.x, normal.y, normal.z] {
+                out.extend_from_slice(&(component as f32).to_le_bytes());
+            }
+            for point in triangle {
+                for component in [point.x, point.y, point.z] {
+                    out.extend_from_slice(&((component * scale) as f32).to_le_bytes());
+                }
+            }
+            out.extend_from_slice(&0u16.to_le_bytes());
+            count += 1;
+        }
+    }
+    out[80..HEADER_BYTES].copy_from_slice(&count.to_le_bytes());
+    Ok(out)
+}

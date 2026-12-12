@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "../webos-mode";
 // Four views (View › Four Views): the model view split into Top, Perspective, Front and Right, as in Maya or Blender's
 // quad view. One renderer draws all four; each pane keeps its own camera, and the pane under the pointer is the one the
 // tools and the camera controls work in (Viewport.tsx swaps its camera in).
@@ -67,7 +68,7 @@ const KEY = "sketchcraft.fourViews";
 
 export function readFourViews(): boolean {
   try {
-    return localStorage.getItem(KEY) === "on";
+    return workspacePreferences().getItem(KEY) === "on";
   } catch {
     return false;
   }
@@ -75,7 +76,7 @@ export function readFourViews(): boolean {
 
 export function saveFourViews(on: boolean) {
   try {
-    localStorage.setItem(KEY, on ? "on" : "off");
+    workspacePreferences().setItem(KEY, on ? "on" : "off");
   } catch {
     /* private window: not kept */
   }

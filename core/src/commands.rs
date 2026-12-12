@@ -922,6 +922,16 @@ impl Engine {
         }
     }
 
+    /// Start an independent browser document after the same validation as a restore.
+    /// Opening a file establishes the baseline of its Undo history.
+    pub fn from_model(model: Model) -> Result<Self> {
+        let mut engine = Self::new();
+        engine.replace_model(model)?;
+        engine.undo.clear();
+        engine.step_origins.clear();
+        Ok(engine)
+    }
+
     /// Replace the whole model with `model` as one undoable step (a restore from a backup).
     pub fn replace_model(&mut self, model: Model) -> Result<crate::model::GroupRepair> {
         if self.batch.is_some() {

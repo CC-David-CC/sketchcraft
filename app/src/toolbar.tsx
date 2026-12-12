@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "./webos-mode";
 import { useLocale, translate, type Language } from "./locale";
 // The tool bar along the bottom of the model. When the window is too narrow
 // for every tool, the ones that don't fit go behind a "+N more" button; its
@@ -80,7 +81,7 @@ export function Toolbar({
   // along the top or bottom: how many rows of tools (#338); drag the bar's edge, or double-click it for every tool
   const [rows, setRowsState] = useState(() => {
     try {
-      return Math.max(1, Math.min(MAX_ROWS, Number(localStorage.getItem(ROWS_KEY)) || 1));
+      return Math.max(1, Math.min(MAX_ROWS, Number(workspacePreferences().getItem(ROWS_KEY)) || 1));
     } catch {
       return 1;
     }
@@ -88,7 +89,7 @@ export function Toolbar({
   const setRows = (n: number) => {
     setRowsState(n);
     try {
-      localStorage.setItem(ROWS_KEY, String(n));
+      workspacePreferences().setItem(ROWS_KEY, String(n));
     } catch {
       /* private window: for this session */
     }

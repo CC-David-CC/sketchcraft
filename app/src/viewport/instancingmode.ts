@@ -1,3 +1,4 @@
+import { preferences as workspacePreferences } from "../webos-mode";
 // When the viewport draws a scene's repeated components as instances (#33), and the switches for it. No window or DOM
 // here beyond localStorage, so tests can use it.
 import type { Scene } from "../engine";
@@ -10,7 +11,7 @@ export const NO_LOD_KEY = "sketchcraft.labs.noLod";
 
 const flag = (key: string) => {
   try {
-    return globalThis.localStorage?.getItem(key) === "1";
+    return workspacePreferences()?.getItem(key) === "1";
   } catch {
     return false;
   }

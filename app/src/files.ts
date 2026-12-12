@@ -1,3 +1,4 @@
+import { hosted, preferences } from "./webos-mode";
 // File pickers: native dialogs in the desktop app; in a browser, the path typed into the
 // app's own text box (the browser's prompt() is unstyled and blocks the page).
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -11,6 +12,10 @@ const inTauri = "__TAURI_INTERNALS__" in window;
 const nonEmpty = (v: string | null) => v?.trim() || null;
 
 export async function pickOpen(): Promise<string | null> {
+  if (hosted) {
+    window.dispatchEvent(new CustomEvent("webos-model-notice", {detail:"Use WebOS Files for account models. This format needs the standalone editor."}));
+    return null;
+  }
   if (!inTauri) return nonEmpty(await ask("Open which file?", "", "The full path on this computer: .sketchcraft, .skp, .dwg, .dxf, .ifc, .fbx, .obj, or a .ply / .las / .xyz / .pts scan."));
   const r = await open({
     multiple: false,
@@ -29,6 +34,10 @@ export async function pickOpen(): Promise<string | null> {
 }
 
 export async function pickSave(defaultName: string, ext: string, label: string, also: { ext: string; label: string }[] = []): Promise<string | null> {
+  if (hosted) {
+    window.dispatchEvent(new CustomEvent("webos-model-notice", {detail:"Use WebOS Files for account models. This format needs the standalone editor."}));
+    return null;
+  }
   // the /try page: the engine writes into its own downloads folder and the browser downloads the file (engine.ts)
   if (inWasm) return `/downloads/${defaultName.split("/").pop() || `model.${ext}`}`;
   if (!inTauri) return nonEmpty(await ask("Save to which path?", defaultName, `The full path on this computer, ending in .${ext}.`));
@@ -46,7 +55,7 @@ import { isModelPath } from "./modelpath";
 
 export function rememberedFile(): string | null {
   try {
-    const p = localStorage.getItem(KEY);
+    const p = preferences().getItem(KEY);
     return isModelPath(p) ? p : null;
   } catch {
     return null;
@@ -55,8 +64,8 @@ export function rememberedFile(): string | null {
 
 export function rememberFile(path: string | null) {
   try {
-    if (path) localStorage.setItem(KEY, path);
-    else localStorage.removeItem(KEY);
+    if (path) preferences().setItem(KEY, path);
+    else preferences().removeItem(KEY);
   } catch {
     /* storage unavailable: the title just won't persist */
   }
@@ -67,12 +76,20 @@ export function rememberFile(path: string | null) {
  *  render window offers both; in a browser the path is typed. */
 /** A folder to put several files in (the frames of a video). */
 export async function pickFolder(title: string): Promise<string | null> {
+  if (hosted) {
+    window.dispatchEvent(new CustomEvent("webos-model-notice", {detail:"Use WebOS Files for account models. This format needs the standalone editor."}));
+    return null;
+  }
   if (!inTauri) return nonEmpty(await ask(title, "", "The full path of a folder on this computer."));
   const r = await open({ multiple: false, directory: true, title });
   return typeof r === "string" ? r : null;
 }
 
 export async function pickBlender(kind: "file" | "folder"): Promise<string | null> {
+  if (hosted) {
+    window.dispatchEvent(new CustomEvent("webos-model-notice", {detail:"Use WebOS Files for account models. This format needs the standalone editor."}));
+    return null;
+  }
   if (!inTauri) return nonEmpty(await ask("Where is Blender?", "", "The full path of blender.exe (or Blender.app, or the blender program), or of the folder it's in."));
   const r = await open({ multiple: false, directory: kind === "folder", title: kind === "folder" ? "The folder Blender is in" : "Blender (blender.exe)" });
   return typeof r === "string" ? r : null;
