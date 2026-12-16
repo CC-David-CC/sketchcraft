@@ -110,6 +110,32 @@ try {
       setState: s=>{state=s;}};
   }
   const app=await launch(null);
+  // The real viewport and both panel arrangements must occupy the compact column.
+  const page=app.frame.page();
+  const initial=page.viewport();
+  for (const width of [900,682,390]) {
+    await page.setViewport({width,height:850});
+    await app.frame.waitForFunction(()=>document.querySelector('.viewport canvas')?.clientWidth>0);
+    await app.frame.evaluate(()=>{
+      const canvas=document.querySelector('.viewport canvas');
+      if(canvas.clientWidth<innerWidth-2) throw Error('The model does not fill the compact workspace');
+      for(const layout of ['no-left','panels-right no-right','no-left no-right','panels-right no-left no-right']) {
+        const grid=document.createElement('div');
+        grid.className='app '+layout;
+        grid.style.cssText='visibility:hidden;position:fixed;inset:0;pointer-events:none';
+        const stage=document.createElement('main');
+        stage.className='stage';
+        grid.append(stage);
+        document.body.append(grid);
+        const bounds=stage.getBoundingClientRect();
+        grid.remove();
+        if(bounds.x!==0 || bounds.width!==innerWidth || bounds.y!==48 || bounds.height!==innerHeight-48)
+          throw Error('Collapsed viewport at '+innerWidth+'px for '+layout);
+      }
+    });
+  }
+  await page.setViewport(initial);
+  await app.frame.waitForFunction(()=>document.querySelector('.viewport canvas')?.clientWidth>900);
   assert.equal((await app.inspect()).faces,0);
   await app.frame.evaluate(async () => {
     const {default: initialize, BrowserModel} = await import(new URL("engine/sketchcraft_web.js", document.baseURI));
@@ -149,7 +175,6 @@ try {
   const bounds=await canvas.boundingBox();
   assert.ok(bounds?.width > 200);
   await app.frame.click('button[title^="Rectangle"]');
-  const page=app.frame.page();
   await page.mouse.click(bounds.x+bounds.width*.45, bounds.y+bounds.height*.59);
   await app.send('recovery-capture',{requestId:String(++seq),documentId:app.documentId,revision:'0'});
   const unfinished=await app.take('recovery-captured');

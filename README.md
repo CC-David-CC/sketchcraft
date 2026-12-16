@@ -12,6 +12,12 @@ watermark, nothing locked behind an upgrade. Mac, Windows and Linux.
 
 <p align="center"><img src="docs/demos/first-model.gif" alt="Drawing a rectangle, pulling it up into a box, typing exact sizes" width="860"></p>
 
+## SketchCraft in WebOS
+
+To make your first solid, select **Rectangle** and click two opposite corners on the ground. Choose **Push / Pull**, click the face, enter `3m` in the measurement box and press Enter. Save the model as a `.sketchcraft` file and open it again from Files. In a guest session, download a copy before leaving the tab.
+
+In a Chromium guest preview on December 16, 2026, both an NVIDIA RTX PRO 6000 and SwiftShader software rendering supported this workflow. We reopened the model, tiled it alongside Files, maximized the editor and saved a second copy. Both files retained the 3 m extrusion. The model stayed visible in a 682 × 700 canvas. Touch interaction and signed-in storage still need separate checks.
+
 ## Download
 
 **[Get the latest version](https://github.com/jasonsutter87/sketchcraft/releases/latest)**

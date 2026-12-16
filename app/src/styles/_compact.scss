@@ -3,11 +3,16 @@
 }
 
 @media (max-width: 900px) {
-  .app[class] {
+  .app[class],
+  .app.no-left.no-right,
+  .app.panels-right.no-left.no-right,
+  .app.desktop-layout.tray-on {
     position: relative;
     grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr);
   }
-  .app .stage {
+  // Match the workspace selectors so the stage stays in the only compact column.
+  .app:not(.panels-right) .stage,
+  .app.panels-right .stage {
     grid-area: 2 / 1;
     min-width: 0;
   }
